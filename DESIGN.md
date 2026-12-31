@@ -1,191 +1,694 @@
-# Light theme | Soft ambient color and frosted navigation
+# Glass surfaces | Light and dark themes
 
 ## Implementation brief
 
-Apply this visual system to the existing interface. Read the current theme, shared components and layout styles first. Map the visual roles below onto existing components. Implement the theme in the current styling system and reuse existing dependencies.
+Use the CSS below as the visual reference for both themes. Replace earlier rules for flat white panels and a light only scope. Read the existing theme provider, shared components and layout before editing. Map selectors to equivalent roles. Keep the application's content, routes, permissions, state, keyboard behavior and test selectors intact. Use the existing icon set and theme control. Keep demo data, preview controls and sample labels out of the application.
 
-Preserve content, navigation, ordering, routes, data, permissions, event handlers, keyboard behavior and test selectors. Keep existing responsive behavior and dark theme. Scope the new styles to the light theme. Do not add sample content, invent screens or introduce a theme switcher. The reference selectors below describe roles and can be renamed freely.
+The priority is a clear page hierarchy with one continuous field of diffuse blue light. Dark cards have visible blue reflections at opposite corners. Light cards have quiet white highlights and soft shadows. Keep the center legible in both modes.
 
-## Visual target
+## Material values
 
-Start with a cool gray canvas, a translucent navigation surface and nearly opaque white content. The eye should land on the page heading, the main action and the content. Blue is strongest on interactive elements. Keep typography and icons crisp.
-
-## Material hierarchy
-
-| Role | Appearance | Implementation |
+| Property | Dark | Light |
 | --- | --- | --- |
-| Canvas | Two broad pools of diffuse color fading into neutral gray | Base #EEF1F5. Pale blue at 6% across and 2% down with 12% peak opacity. Slate blue at 95% across and 90% down with 19% peak opacity. |
-| Navigation | The most translucent surface | White at 55% opacity, 24 px backdrop blur, 24 px radius and a faint white inner highlight |
-| Controls | A quiet white tint | White at 60% opacity, 8 to 12 px radius, no raised edges |
-| Content | Almost white even over the strongest background tint | White at 94% opacity, 16 px radius, a neutral 1 px border at 10% opacity and a soft shadow at 8% opacity |
-| Dense content | Stable contrast for long reading | Solid white with subtle internal dividers |
+| Canvas | `#080e19` | `#eef2f8` |
+| Primary text | `#f5f9ff` | `#101d36` |
+| Secondary text | `#b5c6df` | `#475974` |
+| Icon color | `#85d1ff` | `#075fe7` |
+| Glass control | 78% | 62% |
+| Base fill at default strength | 64.12% opaque navy | 75.82% opaque white |
+| Backdrop blur | 18 px on cards, 24 px on navigation | 18 px on cards, 24 px on navigation |
+| Card and sidebar radii | 17 px and 24 px | 17 px and 24 px |
 
-Keep the background continuous behind the navigation and content. Both pools fade smoothly to zero without a visible contour. Exclude ribbons, lines, waves, luminous outlines, beveled corners and lens distortion. Use no decorative imagery. A flat white center on a card is intentional.
+The glass control sets `--g` between 0 and 1. It controls edge intensity and fill transparency together. Dark fill alpha equals `1 − 0.46 × g`. Light fill alpha equals `1 − 0.39 × g`. The gradient layers add their own color on top. Leave text and icon opacity at full strength.
 
-## Reference CSS
+## Applying the styles
 
-Map these selectors to existing roles. Place `.frost` on a light theme ancestor and `.canvas` on one descendant containing the full layout. Use `.chrome` for the sidebar only. Use `.panel` for ordinary cards and `.dense` for data surfaces. Keep the top bar transparent unless scrolling content passes beneath it. Replace previous material styles at the source so old pseudo elements and shadows cannot bleed through.
+1. Put `data-mode="dark"` or `data-mode="light"` on the root before the first paint. Honor the user's existing preference. The preview starts in dark mode. The CSS includes the light default that the preview sets through JavaScript. If a slider sets an inline value, update or clear it when changing themes.
+2. Apply the backdrop once. Its two largest color pools sit at the upper left and lower right. A quieter third pool lifts the center. Keep the content wrapper transparent. Do not add waves, lines, wallpaper or a separate glow behind each panel.
+3. Port the card fill, both pseudo elements, border, shadow, isolation and backdrop blur together. The first pseudo element supplies the soft reflection. The second masks the gradient into a narrow rim. Preserve the light overrides. Avoid clipping the outer pixel of the rim. This is a CSS simulation of reflected light.
+4. Scope the generic selectors to the appropriate layout and component classes. The stylesheet is standalone reference code. Avoid global overrides of unrelated buttons, forms, dialogs, typography or navigation. Reuse an existing layout wrapper if the page already has one.
+5. Keep dense tables and long text on the solid surface token. Apply glass to the surrounding panel only. Use a single set of separators within each group. Keep overlays readable over scrolling content.
+
+## Layout contract
+
+| Viewport width in CSS pixels | Columns for repeated cards | Navigation |
+| --- | --- | --- |
+| 1191 and above | 4 | 215 px sidebar |
+| 981 to 1190 | 3 | 215 px sidebar |
+| 761 to 980 | 2 | 184 px sidebar |
+| 521 to 760 | 2 | Compact top navigation |
+| 520 and below | 1 | Compact top navigation |
+
+Keep short final rows aligned to the first column. Leave the remaining grid tracks empty. Align the heading and primary action, then place search and filters on a single row whenever space allows. Group cards under clear section headings. Each card uses an icon row, a title, a short status and a separated metadata area. Preserve meaningful existing fields. Avoid adding placeholders to fill unused space.
+
+| Reference selector | Role |
+| --- | --- |
+| `aside`, `.logo`, `.on` | Navigation container, identity and active item |
+| `main`, `header`, `.title` | Content area, utility row and page heading |
+| `.tools`, `.search`, `.tabs`, `.tab` | Search and filtering |
+| `.grid`, `.card`, `.top` | Collection layout, glass surface and icon row |
+| `.status`, `.planned`, `.meta.first`, `.meta` | Status variants and supporting information |
+| `.controls`, `output`, range input | Optional preview tuning only |
+
+## Reference stylesheet
+
+The following block contains the complete styles for the reference layout. Keep both the standard and prefixed mask declarations. In a component system, adapt the selectors and retain the cascade order.
 
 ```css
-.frost {
-  color-scheme: light;
-  --ink: #111827;
-  --muted: #475569;
-  --accent: #075be5;
-  --accent-hover: #064bc0;
-  --accent-pressed: #073b94;
-  --link: #0649b8;
-  --base: #eef1f5;
-  --solid: #fff;
-  --rim: rgb(22 24 29 / 10%);
-  --rule: #e1e4e9;
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 90%);
-  --shadow: rgb(27 39 64 / 8%);
-  --gap: 16px;
-  --radius: 16px;
-  color: var(--ink);
-  font: 400 15px/1.5 system-ui, sans-serif;
+* {
+  box-sizing:border-box;
 }
-.frost .canvas {
-  min-height: 100dvh;
-  background-color: var(--base);
-  background-image:
-    radial-gradient(ellipse 55% 65% at 6% 2%,
-      rgb(78 151 255 / 12%), rgb(78 151 255 / 0%) 100%),
-    radial-gradient(ellipse 65% 75% at 95% 90%,
-      rgb(110 139 176 / 19%), rgb(110 139 176 / 0%) 100%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+
+:root {
+  color-scheme:dark;
+  --base:#080e19;
+  --sky:#16447877;
+  --pool:#104d9570;
+  --ink:#f5f9ff;
+  --sub:#b5c6df;
+  --blue:#85d1ff;
+  --accent:#458aff;
+  --selected:#1668dd40;
+  --rule:#a7cfff30;
+  --nav:#121f347a;
+  --fill:14 32 55;
+  --surface:#101e33;
+  --rim:#7cbbff85;
+  --shine:#c5f1ff;
+  --edge:#389bff;
+  --shadow:#0005;
+  --g:.78;
+  --white:#96d6ff;
+  --green:#5fddbf;
+  --field:#05132740;
 }
-.frost :is(.panel, .dense, .chrome) {
-  box-sizing: border-box;
-  min-width: 0;
-  border: 1px solid var(--rim);
-  border-radius: var(--radius);
-  background: var(--solid);
-  box-shadow: var(--highlight), 0 8px 24px var(--shadow);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+
+:root[data-mode=light] {
+  color-scheme:light;
+  --g:.62;
+  --base:#eef2f8;
+  --sky:#8bbaff69;
+  --pool:#a4bee688;
+  --ink:#101d36;
+  --sub:#475974;
+  --blue:#075fe7;
+  --accent:#1263ee;
+  --selected:#2079ff1c;
+  --rule:#2e548622;
+  --nav:#ffffff66;
+  --fill:255 255 255;
+  --surface:#fbfdff;
+  --rim:#a1b8d878;
+  --shine:white;
+  --edge:#7cafe9;
+  --shadow:#1d406a18;
+  --white:#fff;
+  --green:#10785e;
+  --field:#ffffff73;
 }
-.frost .panel { background: rgb(255 255 255 / 94%); }
-.frost :is(.panel, .dense) { padding: 20px; }
-.frost .chrome {
-  border-radius: 24px;
-  padding: 24px 12px;
-  box-shadow: var(--highlight), 0 12px 32px var(--shadow);
+
+body {
+  margin:0;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink);
+  background:var(--base);
 }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .frost .chrome {
-    background: rgb(255 255 255 / 55%);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
+
+body:before {
+  content:'';
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:radial-gradient(ellipse 58% 70% at 7% 1%,var(--sky),transparent),radial-gradient(ellipse 57% 69% at 94% 91%,var(--pool),transparent),radial-gradient(ellipse 34% 40% at 59% 43%,color-mix(in srgb,var(--sky) 38%,transparent),transparent);
+}
+
+button,input,select {
+  font:inherit;
+  color:inherit;
+}
+
+button {
+  background:none;
+  border:0;
+  cursor:pointer;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+}
+
+button:focus-visible,input:focus-visible,select:focus-visible {
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+}
+
+svg {
+  width:18px;
+  height:18px;
+  flex:none;
+  display:block;
+}
+
+aside {
+  position:fixed;
+  inset:14px auto 14px 14px;
+  width:215px;
+  border-radius:24px;
+  display:flex;
+  flex-direction:column;
+  padding:23px 12px 18px;
+  background:var(--nav);
+  border:1px solid var(--rule);
+  box-shadow:inset 0 1px 1px #ffffff42,0 10px 30px -10px var(--shadow);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+}
+
+.logo {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:700;
+  font-size:18px;
+  letter-spacing:-.5px;
+  padding:0 10px;
+  margin-bottom:37px;
+}
+
+.logo svg {
+  width:29px;
+  height:29px;
+  color:var(--blue);
+}
+
+aside button {
+  justify-content:start;
+  width:100%;
+  padding:12px 14px;
+  border-radius:11px;
+  color:var(--sub);
+  margin-bottom:5px;
+}
+
+aside button:hover,.round:hover,.tab:hover {
+  background:var(--selected);
+}
+
+aside .on {
+  color:var(--blue);
+  font-weight:600;
+  background:var(--selected);
+}
+
+.controls {
+  margin-top:auto;
+  padding:16px 11px 3px;
+  border-top:1px solid var(--rule);
+}
+
+label,.line,header,.title,.tools,.tabs,.meta,.top {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.line,.title,.top,header {
+  justify-content:space-between;
+}
+
+.line {
+  font-size:13px;
+  color:var(--sub);
+}
+
+output {
+  font-variant-numeric:tabular-nums;
+}
+
+input[type=range] {
+  display:block;
+  width:100%;
+  margin:14px 0 3px;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+
+main {
+  margin-left:243px;
+  padding:0 clamp(22px,2.5vw,48px) 60px;
+}
+
+header {
+  height:69px;
+  color:var(--sub);
+  border-bottom:1px solid var(--rule);
+}
+
+header strong {
+  color:var(--ink);
+}
+
+header .line {
+  gap:14px;
+}
+
+header .line>svg {
+  width:14px;
+}
+
+.round,.avatar {
+  width:35px;
+  height:35px;
+  border-radius:50%;
+}
+
+.avatar {
+  display:grid;
+  place-items:center;
+  background:#195cd7;
+  color:white;
+  font-weight:600;
+  font-size:12px;
+}
+
+.title {
+  margin:31px 0 24px;
+}
+
+h1,h2,p {
+  margin:0;
+}
+
+h1 {
+  font-size:32px;
+  letter-spacing:-1.15px;
+}
+
+h2 {
+  font-size:20px;
+  letter-spacing:-.45px;
+  margin:34px 0 16px;
+}
+
+h2 span {
+  font-size:15px;
+  color:var(--sub);
+  font-weight:500;
+  margin-left:6px;
+}
+
+.primary {
+  padding:11px 17px;
+  color:white;
+  background:linear-gradient(#2178ff,#0854db);
+  border-radius:10px;
+  box-shadow:inset 0 1px 1px #ffffff6b,0 3px 9px #0657de20;
+  font-weight:600;
+}
+
+.primary:hover {
+  filter:brightness(1.08);
+}
+
+.tools {
+  gap:24px;
+  flex-wrap:wrap;
+}
+
+.search {
+  border:1px solid var(--rule);
+  background:var(--field);
+  color:var(--sub);
+  padding:0 13px;
+  border-radius:10px;
+  height:42px;
+  width:min(340px,100%);
+}
+
+.search:focus-within {
+  border-color:var(--accent);
+}
+
+.search input {
+  color:var(--ink);
+  width:100%;
+  min-width:0;
+  border:none;
+  outline:none;
+  background:none;
+}
+
+.search input::placeholder {
+  color:var(--sub);
+}
+
+.tabs {
+  gap:14px;
+}
+
+.tab {
+  border-radius:6px;
+  color:var(--sub);
+  position:relative;
+  padding:10px 6px;
+  gap:6px;
+}
+
+.tab span {
+  font-size:12px;
+}
+
+.tab.on {
+  color:var(--ink);
+  font-weight:600;
+}
+
+.tab.on:after {
+  content:'';
+  position:absolute;
+  bottom:0;
+  left:3px;
+  right:3px;
+  height:3px;
+  border-radius:8px;
+  background:var(--accent);
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:17px;
+}
+
+.card {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:start;
+  text-align:left;
+  gap:0;
+  min-width:0;
+  padding:21px;
+  border-radius:17px;
+  border:1px solid var(--rim);
+  background:linear-gradient(147deg,rgb(100 178 255 / calc(.16 * var(--g))),transparent 48%),rgb(var(--fill) / calc(1 - .46 * var(--g)));
+  box-shadow:0 9px 22px -7px var(--shadow),inset 0 1px 1px #ffffff47;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  transition:transform .17s;
+}
+
+.card:before,.card:after {
+  content:'';
+  position:absolute;
+  inset:-1px;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:var(--g);
+  z-index:-1;
+}
+
+.card:before {
+  background:radial-gradient(ellipse 78% 19% at 9% 0%,#3d9bff66,transparent),radial-gradient(ellipse 49% 29% at 98% 101%,#267dee65,transparent);
+  box-shadow:inset 1px 2px 5px #9bdeff4a,inset -2px -2px 4px #51afff45;
+}
+
+.card:after {
+  padding:1.7px;
+  background:linear-gradient(145deg,var(--shine),var(--edge) 12%,transparent 32%,transparent 72%,var(--edge) 93%,var(--shine) 99%);
+  -webkit-mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+}
+
+[data-mode=light] .card {
+  background:linear-gradient(140deg,#ffffff61,transparent 64%),rgb(var(--fill) / calc(1 - .39 * var(--g)));
+  box-shadow:0 7px 18px -5px var(--shadow),inset 0 1px 0 #fff;
+}
+
+[data-mode=light] .card:before {
+  background:linear-gradient(155deg,#ffffff77,transparent 50%,#a8ceff26);
+  box-shadow:inset 2px 2px 4px #fff9,inset -1px -1px 3px #89aed020;
+}
+
+[data-mode=light] .card:after {
+  background:linear-gradient(145deg,white,transparent 47%,transparent 74%,#92bff076);
+}
+
+@media(hover:hover) {
+  .card:hover {
+    transform:translateY(-3px);
+    border-color:var(--blue);
   }
 }
-.frost .toolbar { display: flex; align-items: center; gap: var(--gap); flex-wrap: wrap; }
-.frost .field {
-  min-height: 40px;
-  background: rgb(255 255 255 / 60%);
-  border: 1px solid #78869a;
-  color: var(--ink);
-  border-radius: 8px;
-  padding: 8px 12px;
-  max-width: 100%;
-  box-sizing: border-box;
+
+.top {
+  margin-bottom:16px;
+  color:var(--sub);
 }
-.frost [role="tab"][aria-selected="true"] {
-  color: var(--ink);
-  box-shadow: inset 0 -3px var(--accent);
-  font-weight: 600;
+
+.top svg:first-child {
+  width:29px;
+  height:29px;
+  color:var(--blue);
 }
-.frost .nav-item[aria-current="page"] {
-  background: rgb(30 115 255 / 13%);
-  box-shadow: inset 0 1px 1px #ffffffad;
-  color: var(--link);
-  border-radius: 12px;
-  font-weight: 600;
+
+.card strong {
+  font-size:17px;
+  letter-spacing:-.35px;
+  overflow-wrap:anywhere;
 }
-.frost .action {
-  min-height: 36px;
-  padding: 7px 16px;
-  border-radius: 11px;
-  border: 1px solid var(--rim);
-  background: rgb(255 255 255 / 60%);
-  color: var(--ink);
-  font: 600 14px/1.4 system-ui, sans-serif;
-  box-shadow: none;
-  transition: background-color 150ms ease, box-shadow 150ms ease;
+
+.status {
+  color:var(--sub);
+  font-size:13px;
+  margin:5px 0 16px;
+  display:flex;
+  align-items:center;
+  gap:7px;
 }
-.frost .action.primary {
-  color: white;
-  background: var(--accent);
-  border-color: transparent;
+
+.status:before {
+  content:'';
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--green);
 }
-@media (hover: hover) {
-  .frost .action:enabled:hover { background: #fff; }
-  .frost .action.primary:enabled:hover { background: var(--accent-hover); }
+
+.planned:before {
+  background:#8fa0b6;
 }
-.frost .action:enabled:active { background: #d4e4ff; }
-.frost .action.primary:enabled:active { background: var(--accent-pressed); }
-.frost .action:disabled {
-  background: #e5ebf5;
-  color: #53647e;
-  box-shadow: none;
-  cursor: not-allowed;
+
+.meta {
+  color:var(--sub);
+  font-size:13px;
+  gap:8px;
 }
-.frost :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+
+.meta svg {
+  width:15px;
+  height:15px;
 }
-@media (max-width: 720px) {
-  .frost { --gap: 12px; --radius: 16px; }
-  .frost .canvas { background-attachment: scroll; background-size: 100% 100%; }
-  .frost :is(.panel, .dense) { padding: 16px; }
-  .frost .action { min-height: 44px; }
+
+.meta.first {
+  margin-top:auto;
+  padding:12px 0 5px;
+  border-top:1px solid var(--rule);
 }
-@media (prefers-reduced-motion: reduce) {
-  .frost .action { transition: none; }
+
+dialog {
+  width:min(390px,92vw);
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--rule);
+  padding:23px;
+  border-radius:20px;
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .frost .canvas { background: var(--base); }
-  .frost :is(.panel, .chrome, .dense) {
-    background: var(--solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    border-color: #7384a2;
-    box-shadow: none;
+
+dialog::backdrop {
+  background:#060d205c;
+  backdrop-filter:blur(5px);
+}
+
+dialog h2 {
+  margin:0;
+  overflow-wrap:anywhere;
+}
+
+dialog p {
+  margin:16px 0;
+}
+
+form {
+  display:grid;
+  gap:16px;
+  margin-top:16px;
+}
+
+form label {
+  display:grid;
+}
+
+form input,select {
+  background:var(--base);
+  border:1px solid var(--rule);
+  border-radius:8px;
+  padding:10px;
+  width:100%;
+}
+
+[hidden] {
+  display:none!important;
+}
+
+@media(max-width:1190px) {
+  .grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
-@media (forced-colors: active) {
-  .frost .nav-item[aria-current="page"] { outline: 2px solid Highlight; }
-  .frost :focus-visible { outline-color: Highlight; }
+
+@media(max-width:980px) {
+  .grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  aside {
+    width:184px;
+  }
+  main {
+    margin-left:202px;
+  }
+  .tools {
+    gap:10px;
+  }
+}
+
+@media(max-width:760px) {
+  aside {
+    position:static;
+    margin:12px;
+    width:auto;
+    padding:10px;
+    flex-direction:row;
+    align-items:center;
+    gap:4px;
+    border-radius:16px;
+  }
+  .logo {
+    font-size:0;
+    margin:0;
+    padding:0;
+    gap:0;
+  }
+  .controls {
+    width:100px;
+    margin:0 4px 0 auto;
+    padding:0;
+    border:0;
+  }
+  .controls .line {
+    font-size:11px;
+  }
+  .controls label svg {
+    display:none;
+  }
+  input[type=range] {
+    margin:5px 0 0;
+  }
+  aside button {
+    font-size:0;
+    gap:0;
+    width:auto;
+    margin:0;
+    padding:10px;
+  }
+  main {
+    margin:0;
+    padding:0 17px 34px;
+  }
+  header {
+    display:none;
+  }
+  .title {
+    margin:24px 0 18px;
+  }
+  h1 {
+    font-size:26px;
+  }
+  h2 {
+    margin-top:23px;
+  }
+  .search {
+    width:100%;
+  }
+  .card {
+    padding:17px;
+  }
+  .grid {
+    gap:12px;
+  }
+  .primary {
+    padding:10px 13px;
+  }
+}
+
+@media(max-width:520px) {
+  .grid {
+    grid-template-columns:1fr;
+  }
+  .card {
+    padding:17px 20px;
+  }
+  .top {
+    margin-bottom:9px;
+  }
+  .meta.first {
+    padding-top:9px;
+  }
+  .status {
+    margin-bottom:12px;
+  }
+  .title:before {
+    display:none;
+  }
+  header {
+    display:flex;
+    height:42px;
+    border:none;
+  }
+  header .avatar {
+    display:none;
+  }
+  .title {
+    margin-top:10px;
+  }
+}
+
+@media(min-width:521px) and (max-width:760px) {
+  header {
+    display:flex;
+    height:42px;
+    border:none;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .card {
+    transition:none;
+  }
+  .card:hover {
+    transform:none;
+  }
 }
 ```
 
-## Component mapping
+## Acceptance checks
 
-Apply each role only where an equivalent already exists. Use the existing spacing scale when it is close to the following values.
-
-| Role | Treatment |
-| --- | --- |
-| Top bar and sidebar | Inset the sidebar by 12 px where space permits. Aim for a 216 px sidebar and a 64 px top bar. Keep breadcrumbs on the canvas. Use 18 px outline icons and 40 px navigation rows. |
-| Page heading | Place directly on the canvas with 24 to 32 px breathing room. Use 28 px bold type and 14 px secondary text. |
-| Summary panel | Use panel with 16 px gaps. Set key numbers in 32 px bold tabular figures. Use 14 px labels and keep actions visually secondary. |
-| Lists and tables | Use dense on the container. Keep rows transparent with 1 px rules and 12 to 16 px vertical padding. Use a subtle blue wash on hover. Use an opaque sticky header over moving text. |
-| Forms | Use lightly tinted fields with a visible slate border, 10 px corners and persistent labels. Keep validation beside the field with text and an icon. |
-| Actions | Give the main action in a group a cobalt fill. Use the pale secondary style for peers. Underline inline links. Keep destructive actions distinct. |
-| Menus and dialogs | Use nearly opaque white at 94% or higher and a deeper shadow. Keep menus clear of clipped ancestors. Preserve focus management. |
-| Empty and loading states | Reuse the final surface dimensions. Keep placeholders quiet and static when reduced motion is enabled. |
-
-Use 17 to 18 px semibold section headings, 14 to 16 px body type and 13 px minimum metadata. Retain the current typeface if it has comparable proportions. Allow text to wrap and controls to grow. Never lower the opacity of an entire panel to create transparency.
-
-For an existing search toolbar, keep the field around 320 to 360 px wide on desktop. Align adjacent filters on the same baseline. Let the field fill the available width on narrow screens. Allow 32 px main padding on desktop, 16 px on mobile and 24 px between groups. Keep card heights driven by content. Avoid forcing a fixed number of columns.
-
-## Integration and review
-
-1. Capture a baseline of a dense view and a sparse view. Apply the canvas and one shared surface first. Check that the sidebar picks up more background color than the cards. The two soft pools should be easiest to see in the outer margins.
-2. If a hard curve appears, remove any remaining decorative layer. If the tint disappears, inspect opaque layout wrappers. If cards look glossy, check for inherited filters, bright border gradients and extra shadows. Keep the neutral border and the single diffuse shadow.
-3. Apply shared roles across the remaining views. Keep blur off individual rows, icons and scrolling cells. Never animate blur or the background. Check sticky elements, menus and dialogs because backdrop filters can change stacking behavior.
-4. Review at 1440, 1024 and 390 CSS pixels and at 200% zoom. Preserve existing compact navigation. Allow action groups to wrap. Keep necessary horizontal scrolling inside wide tables.
-5. Check default, hover, pressed, selected, focused, disabled, loading and error states. Verify contrast against the composited background at its darkest point. Target at least 4.5:1 for ordinary text and 3:1 for large text and essential control boundaries.
-6. Test keyboard traversal, reduced transparency, reduced motion and a browser without backdrop blur. Confirm that content stays legible and all existing interactions still work. Run available regression checks.
-7. Return a brief summary of changed files, any adaptations, screenshots at desktop and mobile widths, checks completed and anything unverified.
+1. Render the same content in both modes at 1440, 1024 and 390 CSS pixels. Confirm four, three and one columns respectively. Check the intermediate widths, long labels and browser zoom before release.
+2. Inspect computed styles on the rendered card and its pseudo elements. At rest the two pseudo elements should have opacity 0.78 in dark mode and 0.62 in light mode. The card should have an 18 px backdrop blur. A 94% opaque white fill indicates an obsolete override.
+3. If the page looks flat, inspect opaque parent backgrounds, competing background shorthands, missing pseudo elements and clipping first. If a card looks plastic, reduce the rim intensity locally. Keep the light theme free of cyan glow.
+4. Check visible focus, text contrast, selected states, disabled controls, loading, empty results and keyboard navigation. Use text alongside status colors. Honor reduced motion. Where backdrop filtering or masking is unavailable, use a solid readable surface and suppress any unmasked rim overlay.
+5. Compare browser screenshots at equal viewport dimensions and zoom. Inspect the top left and bottom right card edges, sidebar tint, background pools and spacing. Record any differences caused by fonts, browser support or the host layout. Report the files changed, screenshots, checks completed and any unverified behavior.
